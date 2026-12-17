@@ -44,10 +44,10 @@ export function TxProvider({ children }) {
             const contract = new ethers.Contract(CONTRACT_ADDRESS, ABI, signer);
             const tx = await build(contract);
             toast.update(id, { kind: "pending", message: "Waiting for confirmation…", txHash: tx.hash });
-            await tx.wait();
+            const receipt = await tx.wait();
             toast.update(id, { kind: "success", message: "Confirmed on-chain.", txHash: tx.hash });
             await refresh();
-            return true;
+            return receipt || true;
           } catch (err) {
             if (attempt < 3 && (await repairWalletNonce(err, account).catch(() => false))) {
               toast.update(id, {

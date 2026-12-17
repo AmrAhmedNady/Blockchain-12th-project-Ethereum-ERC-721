@@ -19,7 +19,7 @@ scripts/
   deploy.js                 Deploys, seeds demo data on localhost, exports ABI to the frontend
   demo-lifecycle.js         Console demo showing how every transaction changes state
   smoke.js                  Reads the deployed contract and checks solvency
-test/GearLoop.test.js       36 tests (valid + invalid scenarios, multiple users)
+test/GearLoop.test.js       37 tests (valid + invalid scenarios, multiple users)
 frontend/                   React 19 + Vite + Tailwind v4 + ethers v6 DApp
 ```
 
@@ -32,7 +32,7 @@ npm install
 cd frontend && npm install && cd ..
 
 npm run compile
-npm test                    # 36 passing
+npm test                    # 37 passing
 
 # terminal 1
 npm run node                # Hardhat node on http://127.0.0.1:8545 (chainId 31337)
@@ -145,11 +145,11 @@ Architecture:
 | Deployment in an Ethereum dev environment | Hardhat local node + `scripts/deploy.js`; Sepolia config included |
 | Interaction and state changes | `npm run demo` prints `ownerOf`, `userOf`, status, escrow and balances after each tx; the frontend shows the same live |
 | Frontend connected to the contract | React + ethers v6 DApp in `frontend/` |
-| Testing with valid and invalid scenarios, multiple users | `test/GearLoop.test.js`: 36 tests with admin, Alice, Bob, Carol and an attacker contract |
+| Testing with valid and invalid scenarios, multiple users | `test/GearLoop.test.js`: 37 tests with admin, Alice, Bob, Carol and an attacker contract |
 
 ## Demo script (≈ 7 minutes)
 
-1. `npm test`: show 36 passing, including reverts, the re-entrancy test and the solvency invariant.
+1. `npm test`: show 37 passing, including reverts, the re-entrancy test and the solvency invariant.
 2. `npm run demo`: walk through how every transaction changes `ownerOf`, `userOf`, escrow and balances.
 3. Frontend as **Alice**: list a new item (show the preview and on-chain metadata), then open it to show `ownerOf` and `tokenURI`.
 4. Switch to **Bob**: rent it for 3 days and show `userOf = Bob`. Alice's Transfer/Burn controls disappear because the contract locks the NFT during rentals (covered by tests).

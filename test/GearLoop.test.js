@@ -111,9 +111,12 @@ describe("GearLoop", function () {
       await expect(market.connect(bob).updateTokenURI(1, "ipfs://x")).to.be.revertedWith("Not the gear owner");
     });
 
-    it("terms cannot change during a rental", async function () {
+    it("terms and token URI cannot change during a rental", async function () {
       const { market, alice } = await loadFixture(rentedFixture);
       await expect(market.connect(alice).updateListing(1, RATE, 0, 7, true)).to.be.revertedWith(
+        "Gear is in an active rental"
+      );
+      await expect(market.connect(alice).updateTokenURI(1, "ipfs://tampered")).to.be.revertedWith(
         "Gear is in an active rental"
       );
     });
@@ -252,11 +255,28 @@ describe("GearLoop", function () {
       await expectSolvent(market);
     });
 
-    it("late fee never exceeds the deposit", async function () {
-      const { market, bob } = await loadFixture(rentedFixture);
+    it("late fee never exceeds the deposit and blocks extra claims when deposit is exhausted", async function () {
+      const { market, alice, bob } = await loadFixture(rentedFixture);
       await time.increase(3 * DAY + 30 * DAY);
       await market.connect(bob).returnGear(1);
       expect((await market.getGear(1)).rental.lateFee).to.equal(DEPOSIT);
+      await expect(market.connect(alice).confirmReturn(1, 1n)).to.be.revertedWith("Claim exceeds deposit");
+      await market.connect(alice).confirmReturn(1, 0);
+      expect(await market.pendingWithdrawals(bob.address)).to.equal(0n);
+      await expectSolvent(market);
+    });
+
+    it("supports zero-deposit listings through full rent, late return and settlement", async function () {
+      const { market, alice, bob } = await loadFixture(deployFixture);
+      await market.connect(alice).mintGear("Tripod", "Camera", "", RATE, 0, 7);
+      await market.connect(bob).rent(1, 2, { value: RATE * 2n });
+      await time.increase(4 * DAY);
+      await market.connect(bob).returnGear(1);
+      expect((await market.getGear(1)).rental.lateFee).to.equal(0n);
+      await expect(market.connect(alice).confirmReturn(1, 1n)).to.be.revertedWith("Claim exceeds deposit");
+      await market.connect(alice).confirmReturn(1, 0);
+      expect(await market.pendingWithdrawals(bob.address)).to.equal(0n);
+      await expectSolvent(market);
     });
 
     it("only the renter can return; owner can only confirm returned gear", async function () {
@@ -365,7 +385,7 @@ describe("GearLoop", function () {
       const fee = (rentPaid * 250n) / 10000n;
       await expect(market.connect(alice).claimDefault(1))
         .to.emit(market, "RentalDefaulted")
-        .withArgs(1, bob.address, rentPaid - fee + DEPOSIT);
+        .withArgs(1, alice.address, bob.address, rentPaid - fee + DEPOSIT);
 
       const v = await market.getGear(1);
       expect(v.rental.status).to.equal(Status.None);

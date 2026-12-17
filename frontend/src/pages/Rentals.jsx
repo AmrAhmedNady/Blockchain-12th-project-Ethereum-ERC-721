@@ -27,7 +27,7 @@ export default function Rentals() {
       events.filter(
         (e) =>
           (e.name === "RentalSettled" && sameAddr(e.actors[1], account)) ||
-          (e.name === "RentalDefaulted" && sameAddr(e.actors[0], account)) ||
+          (e.name === "RentalDefaulted" && sameAddr(e.actors[1], account)) ||
           (e.name === "GearRented" && sameAddr(e.actors[0], account))
       ),
     [events, account]

@@ -36,6 +36,7 @@ function WalletMenu() {
   const { account, disconnect, connect } = useWallet();
   const { me } = useMarket();
   const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
   const ref = useRef(null);
 
   useEffect(() => {
@@ -66,8 +67,15 @@ function WalletMenu() {
             <p className="font-mono text-lg font-bold text-white">{formatEth(me.balance)} ETH</p>
           </div>
           <div className="my-1 border-t border-white/5" />
-          <MenuItem icon={Copy} onClick={() => navigator.clipboard?.writeText(account).catch(() => {})}>
-            Copy address
+          <MenuItem
+            icon={Copy}
+            onClick={() => {
+              navigator.clipboard?.writeText(account).catch(() => {});
+              setCopied(true);
+              setTimeout(() => setCopied(false), 1200);
+            }}
+          >
+            {copied ? "Copied!" : "Copy address"}
           </MenuItem>
           <MenuItem icon={Users} onClick={() => connect(true)}>
             Switch account
@@ -153,7 +161,7 @@ export default function Navbar() {
             <RefreshCw className={`size-3.5 ${spinning ? "animate-spin" : ""}`} />
           </button>
 
-          {account && !isAdmin && me.pending > 0n && (
+          {account && me.pending > 0n && (
             <Button
               variant="success"
               size="sm"
@@ -205,7 +213,7 @@ export default function Navbar() {
               {label}
             </NavLink>
           ))}
-          {account && !isAdmin && me.pending > 0n && (
+          {account && me.pending > 0n && (
             <Button variant="success" size="sm" icon={Banknote} onClick={() => run("Withdraw earnings", (c) => c.withdraw())}>
               Withdraw {formatEth(me.pending)} ETH
             </Button>

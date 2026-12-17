@@ -128,39 +128,44 @@ export default function MyGear() {
         </section>
       )}
 
-      <section>
-        <SectionTitle title="All my gear" subtitle={`${mine.length} items`} />
-        {mine.length === 0 ? (
-          <EmptyState
-            icon={Boxes}
-            title="You haven't listed anything yet"
-            action={
-              <Button icon={Plus} onClick={() => setMinting(true)}>
-                List your first item
-              </Button>
-            }
-          >
-            Mint an NFT for a camera, drone, laptop or tool you rarely use and earn ETH when others rent it.
-          </EmptyState>
-        ) : (
-          <div className="space-y-3">
-            {rest.map((g) => (
-              <GearRow
-                key={g.id}
-                gear={g}
-                now={now}
-                meta={metaFor(g)}
-                aside={
-                  <>
-                    <div className="font-mono text-white">{formatEth(g.dailyRate)} ETH</div>
-                    <div className="text-xs text-zinc-500">per day</div>
-                  </>
-                }
-              />
-            ))}
-          </div>
-        )}
-      </section>
+      {(mine.length === 0 || rest.length > 0) && (
+        <section>
+          <SectionTitle
+            title={attention.length > 0 ? "Other gear" : "All my gear"}
+            subtitle={`${rest.length} ${rest.length === 1 ? "item" : "items"}`}
+          />
+          {mine.length === 0 ? (
+            <EmptyState
+              icon={Boxes}
+              title="You haven't listed anything yet"
+              action={
+                <Button icon={Plus} onClick={() => setMinting(true)} disabled={stats.paused}>
+                  List your first item
+                </Button>
+              }
+            >
+              Mint an NFT for a camera, drone, laptop or tool you rarely use and earn ETH when others rent it.
+            </EmptyState>
+          ) : (
+            <div className="space-y-3">
+              {rest.map((g) => (
+                <GearRow
+                  key={g.id}
+                  gear={g}
+                  now={now}
+                  meta={metaFor(g)}
+                  aside={
+                    <>
+                      <div className="font-mono text-white">{formatEth(g.dailyRate)} ETH</div>
+                      <div className="text-xs text-zinc-500">per day</div>
+                    </>
+                  }
+                />
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       <MintGearModal open={minting} onClose={() => setMinting(false)} onMinted={(id) => navigate(`/gear/${id}`)} />
     </div>

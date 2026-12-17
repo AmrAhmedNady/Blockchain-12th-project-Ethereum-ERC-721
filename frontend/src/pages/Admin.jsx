@@ -36,9 +36,16 @@ export default function Admin() {
   const solvent = stats.contractBalance >= owed;
   const disputes = gear.filter((g) => g.rental.status === RentalStatus.Disputed);
 
-  const pctNum = Number(feePct);
+  const feeTrimmed = feePct.trim();
+  const pctNum = Number(feeTrimmed);
   const feeError =
-    feePct === "" ? null : !Number.isFinite(pctNum) || pctNum < 0 || pctNum > 10 ? "Between 0% and 10%." : null;
+    feeTrimmed === ""
+      ? null
+      : !Number.isFinite(pctNum) || pctNum < 0 || pctNum > 10
+      ? "Between 0% and 10%."
+      : Math.abs(pctNum * 100 - Math.round(pctNum * 100)) > 1e-6
+      ? "Use at most 2 decimal places (e.g. 2.5)."
+      : null;
   const bps = Math.round(pctNum * 100);
 
   const recipient = feeTo.trim() || account;
@@ -135,7 +142,7 @@ export default function Admin() {
                 <span className="absolute inset-y-0 right-3 flex items-center text-xs text-zinc-500">%</span>
               </div>
               <Button
-                disabled={feePct === "" || Boolean(feeError) || bps === stats.feeBps}
+                disabled={feeTrimmed === "" || Boolean(feeError) || bps === stats.feeBps}
                 loading={busy === "Update fee"}
                 onClick={async () => (await run("Update fee", (c) => c.setPlatformFee(bps))) && setFeePct("")}
               >

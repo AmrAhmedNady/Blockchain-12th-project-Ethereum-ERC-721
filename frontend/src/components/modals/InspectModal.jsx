@@ -61,14 +61,24 @@ export default function InspectModal({ gear, open, onClose }) {
     >
       <div className="space-y-3">
         {[
-          ["ok", CircleCheck, "Everything is fine", "Settle now. The renter gets their deposit back (minus any late fee).", "emerald"],
-          ["damage", TriangleExclamationPoint, "Something is damaged or missing", "Claim part of the deposit. The renter can accept or dispute it with the admin.", "amber"],
-        ].map(([k, Icon, title, desc, tone]) => (
+          ["ok", CircleCheck, "Everything is fine", "Settle now. The renter gets their deposit back (minus any late fee).", "emerald", false],
+          [
+            "damage",
+            TriangleExclamationPoint,
+            "Something is damaged or missing",
+            maxClaim === 0n
+              ? "No deposit left to claim (covered by late fee or 0 ETH deposit)."
+              : "Claim part of the deposit. The renter can accept or dispute it with the admin.",
+            "amber",
+            maxClaim === 0n,
+          ],
+        ].map(([k, Icon, title, desc, tone, disabled]) => (
           <button
             key={k}
             type="button"
+            disabled={disabled}
             onClick={() => setMode(k)}
-            className={`flex w-full gap-3 rounded-xl border p-4 text-left transition ${
+            className={`flex w-full gap-3 rounded-xl border p-4 text-left transition disabled:cursor-not-allowed disabled:opacity-45 ${
               mode === k
                 ? tone === "emerald"
                   ? "border-emerald-400/50 bg-emerald-400/[0.06]"

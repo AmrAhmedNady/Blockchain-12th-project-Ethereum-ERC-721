@@ -31,11 +31,15 @@ export function WalletProvider({ children }) {
     if (!eth) return false;
     try {
       await eth.request({ method: "wallet_switchEthereumChain", params: [{ chainId: CHAIN_PARAMS.chainId }] });
+      const chain = parseInt(await eth.request({ method: "eth_chainId" }), 16);
+      setWalletChainId(chain);
       return true;
     } catch (err) {
       if (err?.code === 4902 || err?.data?.originalError?.code === 4902) {
         try {
           await eth.request({ method: "wallet_addEthereumChain", params: [CHAIN_PARAMS] });
+          const chain = parseInt(await eth.request({ method: "eth_chainId" }), 16);
+          setWalletChainId(chain);
           return true;
         } catch (addErr) {
           setError(parseError(addErr));

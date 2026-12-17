@@ -29,11 +29,14 @@ export default function Explore() {
   const [sort, setSort] = useState("newest");
   const [minting, setMinting] = useState(false);
 
+  const catalogGear = useMemo(
+    () => gear.filter((g) => (!g.blocked && g.listed) || g.rental.status !== 0),
+    [gear]
+  );
+
   const visible = useMemo(() => {
     const term = q.trim().toLowerCase();
-    return gear
-      .filter((g) => !g.blocked || g.rental.status !== 0)
-      .filter((g) => g.listed || g.rental.status !== 0)
+    return catalogGear
       .filter((g) => cat === "All" || g.category === cat)
       .filter((g) => !onlyAvailable || isRentable(g))
       .filter(
@@ -45,11 +48,11 @@ export default function Explore() {
           String(g.id) === term.replace("#", "")
       )
       .sort(SORTS[sort]);
-  }, [gear, q, cat, onlyAvailable, sort]);
+  }, [catalogGear, q, cat, onlyAvailable, sort]);
 
-  const available = gear.filter(isRentable).length;
+  const available = catalogGear.filter(isRentable).length;
   const activeRentals = gear.filter((g) => ["rented", "overdue"].includes(gearPhase(g, now))).length;
-  const usedCats = new Set(gear.map((g) => g.category));
+  const usedCats = new Set(catalogGear.map((g) => g.category));
 
   const openMint = () => (account ? setMinting(true) : connect());
 
@@ -80,7 +83,7 @@ export default function Explore() {
               </Button>
             )}
             <Button size="lg" variant="secondary" onClick={() => document.getElementById("catalog")?.scrollIntoView({ behavior: "smooth" })}>
-              Browse {gear.length} items
+              Browse {catalogGear.length} items
             </Button>
           </div>
         </div>
@@ -100,7 +103,7 @@ export default function Explore() {
       </section>
 
       <section className="mb-10 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard label="Gear listed" value={gear.length} hint={`${available} available now`} icon={Layers} />
+        <StatCard label="Gear listed" value={catalogGear.length} hint={`${available} available now`} icon={Layers} />
         <StatCard label="Active rentals" value={activeRentals} icon={PackageSearch} />
         <StatCard label="Value in escrow" value={`${formatEth(stats.totalEscrowed)} ETH`} icon={Lock} accent="text-cyan-200" />
         <StatCard label="Platform fee" value={bpsToPercent(stats.feeBps)} hint="Taken from rent only, never deposits" icon={Coins} />
@@ -151,13 +154,13 @@ export default function Explore() {
         {visible.length === 0 ? (
           <EmptyState
             icon={PackageSearch}
-            title={gear.length === 0 ? "No gear yet" : "Nothing matches your filters"}
+            title={catalogGear.length === 0 ? "No gear yet" : "Nothing matches your filters"}
             action={
-              gear.length === 0 && !isAdmin ? (
-                <Button icon={Plus} onClick={openMint}>
+              catalogGear.length === 0 && !isAdmin ? (
+                <Button icon={Plus} onClick={openMint} disabled={stats.paused}>
                   List the first item
                 </Button>
-              ) : gear.length === 0 ? null : (
+              ) : catalogGear.length === 0 ? null : (
                 <Button
                   variant="secondary"
                   onClick={() => {
@@ -171,7 +174,7 @@ export default function Explore() {
               )
             }
           >
-            {gear.length === 0 ? "Mint an NFT for your equipment and start earning." : "Try a different search or category."}
+            {catalogGear.length === 0 ? "Mint an NFT for your equipment and start earning." : "Try a different search or category."}
           </EmptyState>
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">

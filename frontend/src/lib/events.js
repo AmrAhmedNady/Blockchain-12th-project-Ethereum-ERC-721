@@ -95,7 +95,7 @@ export function describeEvent(parsed, log) {
       return {
         ...base,
         tokenId: n(a.tokenId),
-        actors: [a.renter],
+        actors: [a.owner, a.renter],
         kind: "default",
         title: "Renter defaulted",
         detail: `${shortAddr(a.renter)} never returned it · owner kept ${formatEth(a.toOwner)} ETH`,

@@ -4,12 +4,14 @@ import { Send } from "lucide-react";
 import Modal from "../ui/Modal.jsx";
 import Button from "../ui/Button.jsx";
 import { Field } from "../ui/Field.jsx";
-import { sameAddr } from "../../lib/format.js";
+import { sameAddr, ZERO } from "../../lib/format.js";
 import { CONTRACT_ADDRESS } from "../../lib/config.js";
 import { useTx } from "../../context/TxContext.jsx";
+import { useMarket } from "../../context/MarketContext.jsx";
 
 export default function TransferModal({ gear, open, onClose }) {
   const { run, busy } = useTx();
+  const { stats } = useMarket();
   const [to, setTo] = useState("");
 
   useEffect(() => {
@@ -22,10 +24,14 @@ export default function TransferModal({ gear, open, onClose }) {
     ? null
     : !ethers.isAddress(clean)
     ? "Not a valid Ethereum address."
+    : sameAddr(clean, ZERO)
+    ? "Cannot transfer to the zero address. Use Burn to retire gear."
     : sameAddr(clean, gear.owner)
     ? "That's already the owner."
     : sameAddr(clean, CONTRACT_ADDRESS)
     ? "Don't send NFTs to the marketplace contract."
+    : sameAddr(clean, stats.admin)
+    ? "Admin cannot own gear (separation of duties)."
     : null;
 
   const submit = async () => {

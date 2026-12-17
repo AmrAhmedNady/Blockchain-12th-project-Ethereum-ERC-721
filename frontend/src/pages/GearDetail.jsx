@@ -72,7 +72,7 @@ function GearDetailView({ gear, events, isAdmin, paused }) {
   const { run } = useTx();
   const navigate = useNavigate();
 
-  const userActive = gear.currentUser !== ZERO && gear.userExpires > now;
+  const userActive = gear.currentUser !== ZERO && gear.userExpires >= now;
 
   return (
     <div className="animate-[fade-in_.3s_ease-out]">
@@ -321,7 +321,7 @@ function ActionPanel({ gear, phase, actions, now, paused, openModal }) {
                 Claim default · keep deposit
               </Button>
               <p className="mt-2 text-center text-xs text-zinc-500">
-                The renter is past the 2-day grace period. You receive rent + the full deposit; the item is unlisted.
+                The renter is past the 2-day grace period. You receive rent (minus fee) + the full deposit; the item is unlisted.
               </p>
             </>
           ) : (
@@ -427,12 +427,13 @@ function RentPanel({ gear, account, connect, paused }) {
   const { run, busy } = useTx();
   const { stats } = useMarket();
   const [days, setDays] = useState(Math.min(3, gear.maxDays));
-  const valid = Number.isInteger(days) && days >= 1 && days <= gear.maxDays;
-  const rent = valid ? gear.dailyRate * BigInt(days) : 0n;
+  const safeDays = Math.min(days, gear.maxDays);
+  const valid = Number.isInteger(safeDays) && safeDays >= 1 && safeDays <= gear.maxDays;
+  const rent = valid ? gear.dailyRate * BigInt(safeDays) : 0n;
   const total = rent + gear.deposit;
 
   const submit = () =>
-    run(`Rent ${gear.name}`, (c) => c.rent(gear.id, days, { value: total }));
+    run(`Rent ${gear.name}`, (c) => c.rent(gear.id, safeDays, { value: total }));
 
   return (
     <div className="card p-6">
@@ -440,14 +441,14 @@ function RentPanel({ gear, account, connect, paused }) {
       <div className="flex items-center justify-between">
         <span className="label mb-0">Duration</span>
         <span className="font-mono text-sm text-white">
-          {days} {days === 1 ? "day" : "days"}
+          {safeDays} {safeDays === 1 ? "day" : "days"}
         </span>
       </div>
       <input
         type="range"
         min={1}
         max={gear.maxDays}
-        value={days}
+        value={safeDays}
         onChange={(e) => setDays(Number(e.target.value))}
         className="mt-3 w-full accent-violet-500"
         aria-label="Rental days"
@@ -458,7 +459,7 @@ function RentPanel({ gear, account, connect, paused }) {
       </div>
 
       <dl className="mt-5 space-y-1.5 rounded-xl bg-black/25 p-4 text-sm">
-        <Row k={`${formatEth(gear.dailyRate)} × ${days} days`} v={`${formatEth(rent)} ETH`} />
+        <Row k={`${formatEth(gear.dailyRate)} × ${safeDays} days`} v={`${formatEth(rent)} ETH`} />
         <Row k="Refundable deposit" v={`${formatEth(gear.deposit)} ETH`} />
         <div className="my-2 border-t border-white/10" />
         <Row k="Total sent to escrow" v={`${formatEth(total, 6)} ETH`} strong />

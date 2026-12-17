@@ -131,7 +131,7 @@ contract GearLoop is ERC721URIStorage, IERC4907, Ownable, ReentrancyGuard, Pausa
         uint256 toRenter,
         uint256 platformFee
     );
-    event RentalDefaulted(uint256 indexed tokenId, address indexed renter, uint256 toOwner);
+    event RentalDefaulted(uint256 indexed tokenId, address indexed owner, address indexed renter, uint256 toOwner);
     event GearBlocked(uint256 indexed tokenId, bool blocked);
     event GearBurned(uint256 indexed tokenId, address indexed owner);
     event Withdrawn(address indexed account, uint256 amount);
@@ -162,7 +162,7 @@ contract GearLoop is ERC721URIStorage, IERC4907, Ownable, ReentrancyGuard, Pausa
         uint256 dailyRate,
         uint256 deposit,
         uint16 maxDays
-    ) external whenNotPaused notAdmin returns (uint256 tokenId) {
+    ) external whenNotPaused notAdmin nonReentrant returns (uint256 tokenId) {
         require(bytes(name).length > 0 && bytes(name).length <= 64, "Name must be 1-64 bytes");
         require(bytes(category).length > 0 && bytes(category).length <= 32, "Category must be 1-32 bytes");
         _validateTerms(dailyRate, maxDays);
@@ -207,6 +207,7 @@ contract GearLoop is ERC721URIStorage, IERC4907, Ownable, ReentrancyGuard, Pausa
     }
 
     function updateTokenURI(uint256 tokenId, string calldata uri) external onlyGearOwner(tokenId) {
+        require(_rentals[tokenId].status == RentalStatus.None, "Gear is in an active rental");
         require(bytes(uri).length > 0, "URI cannot be empty");
         _setTokenURI(tokenId, uri);
     }
@@ -214,8 +215,9 @@ contract GearLoop is ERC721URIStorage, IERC4907, Ownable, ReentrancyGuard, Pausa
     /**
      * @notice Owner permanently removes gear from the marketplace by burning its NFT.
      */
-    function burnGear(uint256 tokenId) external onlyGearOwner(tokenId) {
+    function burnGear(uint256 tokenId) external onlyGearOwner(tokenId) nonReentrant {
         require(_rentals[tokenId].status == RentalStatus.None, "Gear is in an active rental");
+        delete _gear[tokenId];
         _burn(tokenId);
         emit GearBurned(tokenId, msg.sender);
     }
@@ -259,7 +261,7 @@ contract GearLoop is ERC721URIStorage, IERC4907, Ownable, ReentrancyGuard, Pausa
         openRentalsOf[renter] -= 1;
         delete _rentals[tokenId];
 
-        emit RentalDefaulted(tokenId, renter, toOwner);
+        emit RentalDefaulted(tokenId, msg.sender, renter, toOwner);
     }
 
     // ------------------------------------------------------------------
